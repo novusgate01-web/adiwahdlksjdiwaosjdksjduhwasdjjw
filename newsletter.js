@@ -15,6 +15,18 @@
 })(window, document, "script", "https://cdn.sender.net/accounts_resources/universal.js", "sender");
 sender("1dee1c85fc7124");
 
+// Sender mounts the scroll popup directly under body, outside the footer.
+function styleScrollPopup() {
+  const root = document.querySelector('body > [data-sender-form="dLg8KD"]')?.shadowRoot;
+  if (!root || root.querySelector("style[data-novus-popup]")) return;
+  const style = document.createElement("style");
+  style.dataset.novusPopup = "";
+  style.textContent = ".fbr-branding { display: none !important; }";
+  root.appendChild(style);
+}
+new MutationObserver(styleScrollPopup).observe(document.body, { childList: true });
+styleScrollPopup();
+
 // Sender renders the inline form asynchronously in its own shadow root.
 // Keep these spacing overrides scoped to this form, never the scroll popup.
 const field = document.querySelector("#newsletter .sender-form-field");
@@ -43,6 +55,18 @@ if (field) {
       .fbr-box .fbr-branding { display: none !important; }
     `);
     root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    // Align only the email row to the full copy block, even when the copy wraps.
+    const copy = document.getElementById("newsletter-title").parentElement;
+    const alignRow = new ResizeObserver(() => {
+      const email = root.querySelector('input[type="email"]');
+      if (!email) return;
+      const box = email.getBoundingClientRect();
+      const offset = (copy.getBoundingClientRect().height - box.height) / 2
+        - (box.top - field.getBoundingClientRect().top);
+      field.parentElement.style.setProperty("--signup-offset", Math.max(0, offset) + "px");
+    });
+    alignRow.observe(copy);
+    alignRow.observe(field);
     observer.disconnect();
   });
   observer.observe(field, { childList: true, subtree: true });
